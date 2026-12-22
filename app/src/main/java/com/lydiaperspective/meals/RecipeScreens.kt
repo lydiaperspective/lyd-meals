@@ -31,7 +31,7 @@ fun RecipesScreen(vm: KitchenViewModel, modifier: Modifier, onNew: () -> Unit, o
     var byMatch by rememberSaveable { mutableStateOf(true) }
     val shown = vm.recipes.filter { it.title.contains(query.trim(), true) || it.ingredients.any { i -> i.name.contains(query.trim(), true) } }
         .let { recipes ->
-            if (byMatch) recipes.sortedWith(compareByDescending<Recipe> { matchCount(it, vm.stock).toDouble() / it.ingredients.size }
+            if (byMatch) recipes.sortedWith(compareByDescending<Recipe> { matchScore(it, vm.stock) }
                 .thenBy { it.title.lowercase() }) else recipes.sortedBy { it.title.lowercase() }
         }
     LazyColumn(modifier, contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -71,7 +71,7 @@ internal fun RecipeCard(recipe: Recipe, stock: List<Stock>, draft: Boolean = fal
             Text(recipe.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
             Text("${recipe.servings} servings" + if (recipe.minutes > 0) " · ${recipe.minutes} min" else "", color = MaterialTheme.colorScheme.onSurfaceVariant)
             LinearProgressIndicator(progress = { if (total == 0) 0f else count.toFloat() / total }, modifier = Modifier.fillMaxWidth())
-            Text("$count of $total ingredients covered (including swaps)", style = MaterialTheme.typography.labelMedium)
+            Text("$count of $total ingredients match (including possible swaps)", style = MaterialTheme.typography.labelMedium)
             if (draft) Text("Review recipe", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Medium)
         }
     }
@@ -112,7 +112,7 @@ fun RecipeDetail(recipe: Recipe, stock: List<Stock>, saved: Boolean, modifier: M
         }
         item {
             val covered = matchCount(recipe, stock, factor)
-            Headline("Ingredients", "$covered of ${recipe.ingredients.size} covered · Tap an ingredient for substitutions")
+            Headline("Ingredients", "$covered of ${recipe.ingredients.size} match · Tap an ingredient for substitutions")
         }
         items(recipe.ingredients, key = { it.id }) { ingredient ->
             val status = availability(ingredient, stock, factor)
@@ -122,7 +122,11 @@ fun RecipeDetail(recipe: Recipe, stock: List<Stock>, saved: Boolean, modifier: M
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         Text(ingredient.name, style = MaterialTheme.typography.titleMedium)
                         Text(amountText(ingredient.amount, ingredient.unit, factor), style = MaterialTheme.typography.bodyLarge)
-                        Text(status.label, color = if (status == Availability.AVAILABLE || status == Availability.SUBSTITUTE) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+                        Text(status.label, color = when (status) {
+                            Availability.AVAILABLE, Availability.SUBSTITUTE -> MaterialTheme.colorScheme.primary
+                            Availability.CHECK, Availability.SUBSTITUTE_CHECK -> MaterialTheme.colorScheme.secondary
+                            else -> MaterialTheme.colorScheme.error
+                        },
                             style = MaterialTheme.typography.labelMedium)
                     }
                     Text(if (ingredient.substitutes.isEmpty()) "Swap" else "${ingredient.substitutes.size} swaps", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium)

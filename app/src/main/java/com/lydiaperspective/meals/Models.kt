@@ -72,7 +72,7 @@ private fun unitValue(unit: String): UnitValue {
     }
 }
 enum class Availability(val label: String) {
-    AVAILABLE("In stock"), CHECK("Check amount"), LOW("Not enough"), SUBSTITUTE("Swap available"), MISSING("Missing")
+    AVAILABLE("In stock"), CHECK("Check amount"), LOW("Not enough"), SUBSTITUTE("Swap available"), SUBSTITUTE_CHECK("Swap · check amount"), MISSING("Missing")
 }
 private fun directAvailability(name: String, amount: Double?, unit: String, stock: List<Stock>, factor: Double): Availability {
     val matching = stock.filter { namesMatch(it.name, name) }
@@ -89,13 +89,26 @@ private fun directAvailability(name: String, amount: Double?, unit: String, stoc
 }
 fun availability(ingredient: Ingredient, stock: List<Stock>, factor: Double = 1.0, alternatives: Boolean = true): Availability {
     val direct = directAvailability(ingredient.name, ingredient.amount, ingredient.unit, stock, factor)
-    if (alternatives && direct != Availability.AVAILABLE && ingredient.substitutes.any {
-            directAvailability(it.name, it.amount, it.unit, stock, factor) == Availability.AVAILABLE
-        }) return Availability.SUBSTITUTE
+    if (alternatives && direct != Availability.AVAILABLE) {
+        val candidates = ingredient.substitutes.map { directAvailability(it.name, it.amount, it.unit, stock, factor) }
+        if (Availability.AVAILABLE in candidates) return Availability.SUBSTITUTE
+        if (direct != Availability.CHECK && Availability.CHECK in candidates) return Availability.SUBSTITUTE_CHECK
+    }
     return direct
 }
 fun matchCount(recipe: Recipe, stock: List<Stock>, factor: Double = 1.0): Int =
-    recipe.ingredients.count { availability(it, stock, factor) in listOf(Availability.AVAILABLE, Availability.SUBSTITUTE) }
+    recipe.ingredients.count { availability(it, stock, factor) in listOf(Availability.AVAILABLE, Availability.SUBSTITUTE, Availability.CHECK, Availability.SUBSTITUTE_CHECK) }
+fun matchScore(recipe: Recipe, stock: List<Stock>): Double =
+    if (recipe.ingredients.isEmpty()) 0.0 else recipe.ingredients.map {
+        when (availability(it, stock)) {
+            Availability.AVAILABLE -> 1.0
+            Availability.SUBSTITUTE -> 0.95
+            Availability.CHECK -> 0.85
+            Availability.SUBSTITUTE_CHECK -> 0.8
+            Availability.LOW -> 0.25
+            Availability.MISSING -> 0.0
+        }
+    }.average()
 
 internal fun JSONObject.numberOrNull(key: String): Double? =
     if (isNull(key)) null else optDouble(key).takeIf { it.isFinite() && it > 0 }

@@ -31,6 +31,12 @@ class ModelsTest {
         val i = Ingredient(name = "Milk", amount = 1.0, unit = "cup")
         assertEquals(Availability.CHECK, availability(i, listOf(Stock(name = "Milk"))))
         assertEquals(Availability.CHECK, availability(i, listOf(Stock(name = "Milk", amount = 50.0, unit = "g"))))
+        val stock = listOf(Stock(name = "Milk"))
+        val recipe = Recipe(title = "Milk", ingredients = listOf(i), steps = listOf("Pour."))
+        assertEquals(1, matchCount(recipe, stock))
+        assertTrue(matchScore(recipe, stock) > matchScore(recipe, emptyList()))
+        val withSwap = Ingredient(name = "Cream", amount = 1.0, unit = "cup", substitutes = listOf(Substitute("Milk", 1.0, "cup")))
+        assertEquals(Availability.SUBSTITUTE_CHECK, availability(withSwap, stock))
     }
     @Test fun aiRecipeParsingAndRoundTrip() {
         val reply = parseReply("""{"message":"Try this.","recipes":[{"title":"Toast","servings":2,"ingredients":[{"name":"Bread","amount":2,"unit":"slices","substitutes":[{"name":"Bun","amount":1,"unit":"each","note":"Toast both halves"}]}],"steps":["Toast bread."]}],"substitutes":[]}""")

@@ -137,7 +137,7 @@ class KitchenViewModel(application: Application) : AndroidViewModel(application)
         viewModelScope.launch {
             try {
                 val response = AiClient.ask(config, inventory, history)
-                val ranked = response.recipes.sortedWith(compareByDescending<Recipe> { matchCount(it, inventory).toDouble() / it.ingredients.size }
+                val ranked = response.recipes.sortedWith(compareByDescending<Recipe> { matchScore(it, inventory) }
                     .thenBy { it.ingredients.size - matchCount(it, inventory) })
                 val json = JSONObject().put("message", response.message).put("recipes", JSONArray(ranked.map(::recipeJson))).put("substitutes", JSONArray(response.substitutes.map(::substituteJson)))
                 turns = turns + Turn(false, response.message, ranked, response.substitutes, json.toString())
