@@ -50,6 +50,6 @@ To encode an existing key on Linux: `base64 -w 0 path/to/your-keystore.jks`. Use
 1. Open [Actions](https://github.com/lydiaperspective/lyd-meals/actions), select **Signed Android release**, then **Run workflow** on main with `v0.1.0`.
 2. Tests and lint run before a signed universal APK is built. Signing is verified with apksigner and the SHA-256 checksum is published alongside the APK.
 3. After the [release](https://github.com/lydiaperspective/lyd-meals/releases/latest) succeeds, add the source URL `https://github.com/lydiaperspective/lyd-meals` in Obtainium and install the universal APK.
-4. For updates run the workflow with a new higher version (e.g. `v0.1.1`) or push the equivalent tag. The workflow derives an increasing integer version code from the semantic version. Always use the same signing key.
+4. For updates change `release-version.txt` on main to a new higher version (e.g. `v0.1.1`), run the workflow manually, or push the equivalent tag. The workflow derives an increasing integer version code from the semantic version. Always use the same signing key.
 
 Signing credentials are required for the first release; CI does not fabricate or publish an unsigned production APK.
